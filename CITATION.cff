@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use this synthetic agricultural finance-justice prototype, please cite it as below."
+title: "CARYE-AFJ-WCRETCEA v1.0 (Micro-Agent 60): Community Affordable Rural Youth Agricultural Finance Justice Pilot"
+version: "1.0.0"
+date-released: "2026-12-18"
+authors:
+  - name: "JPAIS Social Recovery and Inclusive Employment Ecosystem"
+license: "MIT"

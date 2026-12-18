@@ -1,0 +1,20 @@
+{
+  "title": "CARYE-60 Agricultural Finance Justice Synthetic Pilot",
+  "id": "judicialcollege/carye-60-ag-finance-justice-synthetic-pilot",
+  "licenses": [
+    {
+      "name": "MIT"
+    }
+  ],
+  "isPrivate": true,
+  "subtitle": "28 synthetic relational tables (6,222 rows) for non-lending rural youth agricultural finance justice",
+  "description": "Strictly synthetic Phase 3-5 pilot dataset (is_synthetic=1 except 13 verified public Indonesian legal seed instruments). Zero real cooperative records, zero bank account numbers, zero NIK/KTP data.",
+  "keywords": [
+    "agriculture",
+    "finance",
+    "synthetic-data",
+    "indonesia",
+    "cooperatives",
+    "youth-employment"
+  ]
+}
