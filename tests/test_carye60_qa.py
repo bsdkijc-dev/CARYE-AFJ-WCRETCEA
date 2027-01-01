@@ -1,4 +1,4 @@
-"""220+ QA Test Suite for CARYE-AFJ-WCRETCEA v1.0 (Micro-Agent 60).
+"""220+ QA Test Suite for CARYE-AFJ-WCRETCEA v1.1.0 (Micro-Agent 60).
 
 Covers all 14 Section 10 quality-assurance categories against the local
 SQLite & DuckDB Phase 3 synthetic pilot databases.
@@ -14,7 +14,7 @@ from pathlib import Path
 import duckdb
 import pytest
 
-BASE = Path("/working_dir/c_1cb2c5e42ed2da18/CARYE-AFJ-WCRETCEA")
+BASE = Path(__file__).resolve().parents[1]
 SQLITE_PATH = BASE / "data/synthetic/carye_60_pilot.sqlite"
 DUCKDB_PATH = BASE / "data/synthetic/carye_60_pilot.duckdb"
 
@@ -81,7 +81,7 @@ COMMON_META_COLS = [
 VERIFIED_REG_IDS = [
     "REG-COOP-01", "REG-FIN-01", "REG-OJK-01", "REG-COOP-02", "REG-COOP-03",
     "REG-MFI-01", "REG-MFI-02", "REG-LPB-01", "REG-CON-02", "REG-PAY-01",
-    "REG-PDP-01", "REG-CON-01", "REG-LAB-01",
+    "REG-PDP-01", "REG-CON-01", "REG-LAB-01", "REG-ITE-01", "REG-MFI-03",
 ]
 
 
@@ -128,7 +128,7 @@ def test_is_synthetic_enforced(sconn, table):
     assert non_syn == 0, f"{table} has {non_syn} non-synthetic rows"
 
 
-# --- Category 5: Verified Regulatory Seed Validity (13 tests + 5 = 18 tests) ---
+# --- Category 5: Verified Regulatory Seed Validity (15 tests + 5 = 20 tests) ---
 @pytest.mark.parametrize("reg_id", VERIFIED_REG_IDS)
 def test_verified_regulatory_instrument_present(sconn, reg_id):
     row = sconn.execute(
@@ -146,7 +146,7 @@ def test_regulatory_pending_slots_flagged_synthetic(sconn):
     cnt = sconn.execute(
         "SELECT COUNT(*) FROM regulatory_instruments WHERE verification_status='pending_verification' AND is_synthetic=1"
     ).fetchone()[0]
-    assert cnt == 137
+    assert cnt == 135
 
 
 def test_pp49_2025_effective_date(sconn):
@@ -390,3 +390,57 @@ def test_dispute_wage_handoff_to_agent15_46(sconn):
 def test_governance_files_exist():
     for rel in ["README.md", "governance/approval_register.md", "governance/financial_risk_register.md", "governance/change_log.md", "data/schemas/carye_60_schema.sql"]:
         assert (BASE / rel).exists(), f"Missing {rel}"
+
+
+# --- Category 13: Corrections of version 1.1.0 ---
+@pytest.mark.parametrize("reg_id,effective_date,legal_status", [
+    ("REG-MFI-01", "2015-01-08", "in_force"),
+    ("REG-COOP-02", "2023-06-20", "in_force"),
+    ("REG-COOP-03", "2020-10-15", "in_force"),
+    ("REG-FIN-01", "2023-01-12", "in_force_amended_2026"),
+    ("REG-MFI-02", "2015-01-08", "revoked"),
+    ("REG-MFI-03", "2024-12-27", "in_force"),
+    ("REG-ITE-01", "2008-04-21", "in_force_amended_2024"),
+])
+def test_legal_facts_corrected(sconn, reg_id, effective_date, legal_status):
+    row = sconn.execute("SELECT effective_date, legal_status FROM regulatory_instruments WHERE instrument_id=?", (reg_id,)).fetchone()
+    assert tuple(row) == (effective_date, legal_status)
+
+
+@pytest.mark.parametrize("table", list(TARGETS.keys()))
+def test_cited_regulations_exist(sconn, table):
+    known = {r[0] for r in sconn.execute("SELECT instrument_id FROM regulatory_instruments")}
+    for (refs,) in sconn.execute(f"SELECT regulatory_refs FROM {table}"):
+        assert set(json.loads(refs)) <= known
+
+
+@pytest.mark.parametrize("table", [t for t in FINANCIAL_SCENARIO_TABLES if t != "receivables_records"])
+def test_due_date_is_payment_date_plus_duration(sconn, table):
+    bad = sconn.execute(
+        f"SELECT COUNT(*) FROM {table} WHERE julianday(due_date) - julianday(payment_date) != scenario_duration_days"
+    ).fetchone()[0]
+    assert bad == 0
+
+
+def test_receivables_add_up_to_transaction(sconn):
+    bad = sconn.execute(
+        "SELECT COUNT(*) FROM (SELECT r.tx_id, SUM(r.principal_amount) s, MAX(t.principal_amount) p FROM receivables_records r "
+        "JOIN agricultural_transaction_scenarios t ON t.record_id = r.tx_id GROUP BY r.tx_id) WHERE s != p"
+    ).fetchone()[0]
+    assert bad == 0
+
+
+def test_failed_invoice_not_enforceable(sconn):
+    bad = sconn.execute(
+        "SELECT COUNT(*) FROM invoice_verification_scenarios v JOIN receivables_records r ON r.record_id = v.receivable_id "
+        "WHERE v.triple_match_pass = 0 AND r.enforceable_verified_flag = 1"
+    ).fetchone()[0]
+    assert bad == 0
+
+
+def test_credit_partner_may_lend(sconn):
+    bad = sconn.execute(
+        "SELECT COUNT(*) FROM ethical_trade_credit_scenarios e JOIN financial_partner_categories p ON p.record_id = e.partner_cat_id "
+        "WHERE p.category_type = 'coop_service_provider_non_lending'"
+    ).fetchone()[0]
+    assert bad == 0
