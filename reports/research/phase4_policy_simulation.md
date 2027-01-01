@@ -2,6 +2,8 @@
 
 **Date:** 18 December 2026 | **Data Classification:** Synthetic Pilot Only (`NOT_A_PREDICTION`)
 
+> **Update, 1 January 2027 (data version 1.1.0):** the findings below were recalculated and did not change. The receivables chart was redrawn because invoice amounts now add up to the linked transactions.
+
 ## Key Findings (Modelled on 6,222 Synthetic Rows)
 - **Receivables integrity:** Only **114 / 200 (57.0%)** synthetic invoices passed full PO + Delivery Receipt + Signed Acceptance triple-matching, highlighting why administrative documentation must precede financing claims.
 - **Working-capital discipline:** Only **15 / 250 (6.0%)** working-capital constraint scenarios qualified as short-term timing mismatches where lawful borrowing could even be evaluated; structural unit-economics losses are explicitly blocked from debt recommendations.
